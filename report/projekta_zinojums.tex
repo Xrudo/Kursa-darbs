@@ -1,0 +1,476 @@
+% Kursa darba ziņojums. Kompilēt ar XeLaTeX (piem., Overleaf: Menu -> Compiler -> XeLaTeX)
+% vai ar Tectonic:  tectonic projekta_zinojums.tex   (komandu palaist mapē report/)
+% Skaitļi un tabulas mapē generated/ tiek izveidoti ar  python src/palaist_analizi.py
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setdefaultlanguage{latvian}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath}
+\usepackage{icomma}               % decimālkomats matemātikas režīmā bez papildu atstarpes
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../results/plots/}{../results/animations/}}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\setlength{\parskip}{0.35em}
+\setlength{\emergencystretch}{3em}
+% Faila ievietošana tabulā (LaTeX \input tabulā izraisa kļūdu \noalign)
+\makeatletter
+\newcommand{\ievietot}[1]{\@@input #1 }
+\makeatother
+\renewcommand{\arraystretch}{1.2}
+
+\input{generated/vertibas.tex}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Titullapa
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+{\large RĪGAS TEHNISKĀ UNIVERSITĀTE\par}
+\vspace{0.5cm}
+{\normalsize Studiju kurss BM0175 „Python izmantošana inženiertehnisku uzdevumu\\ analīzei, simulācijai un vizualizācijai”\par}
+\vspace{4cm}
+{\Large KURSA DARBS\par}
+\vspace{0.8cm}
+{\LARGE\bfseries Lodītes kustības ātruma noteikšana\\[0.2em] ar ballistisko svārstu\par}
+\vspace{0.5cm}
+{\large Datu analīze, kļūdu novērtēšana un simulācija ar Python\par}
+\vspace{4cm}
+\begin{flushright}
+\begin{tabular}{@{}l@{}}
+\textbf{Autori:}\\
+Rūdolfs Berķis\\
+Martins Čižiks\\[1em]
+\end{tabular}
+\end{flushright}
+\vfill
+{\large Rīga, 2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------- 1
+\section{Ievads}
+
+Kustīga ķermeņa ātrumu ne vienmēr var izmērīt tieši, jo tas mainās ļoti īsā laikā vai ir pārāk liels. Ballistiskais svārsts ir klasiska metode, ar kuru ķermeņa momentāno ātrumu nosaka netieši: ķermenis ietriecas svārstā un paliek tajā, bet no svārsta novirzes, izmantojot impulsa un enerģijas nezūdamības likumus, aprēķina ķermeņa ātrumu pirms sadursmes.
+
+Šī kursa darba pamatā ir fizikas laboratorijas darbs Nr.~1.6.1 „Lodītes kustības ātruma noteikšana ar ballistisko svārstu” (protokols Nr.~5) \cite{lab}, kuru autori veica kopīgi. Darbs izstrādāts saskaņā ar kursa darba vadlīnijām \cite{vadlinijas}. Laboratorijas darba uzdevumi bija:
+\begin{enumerate}
+  \item noteikt lodītes ātrumu pirms sadursmes, ja tā ripo no pieciem dažādiem augstumiem, un salīdzināt rezultātus ar teorētiskajiem aprēķiniem;
+  \item grafiski attēlot lodītes eksperimentālo un teorētisko ātrumu (pirms sadursmes) atkarībā no augstuma $H$.
+\end{enumerate}
+
+\textbf{Kursa darba mērķis} ir ar Python palīdzību pilnībā apstrādāt laboratorijas darba datus, novērtēt rezultātu kļūdas, pārbaudīt aprēķinu pareizību un noskaidrot, kāpēc eksperimentālais ātrums atšķiras no teorētiskā. Salīdzinājumā ar aprēķiniem ar roku Python dod iespēju:
+\begin{itemize}
+  \item vienādi apstrādāt visus 25 mērījumus un aprēķināt kļūdas ar Stjūdenta koeficientu;
+  \item pārbaudīt kļūdu pārneses formulu ar Monte Karlo metodi;
+  \item ar mazāko kvadrātu metodi pielāgot modeli visiem mērījumiem un novērtēt tā atbilstību ar $\chi^2$ kritēriju;
+  \item skaitliski atrisināt svārsta kustības vienādojumu bez mazo leņķu tuvinājuma, pētīt parametru ietekmi un izveidot eksperimenta animāciju.
+\end{itemize}
+
+% ---------------------------------------------------------------- 2
+\section{Eksperimenta apraksts}
+
+Lodīte (masa $m_l$) tiek palaista no augstuma $H$ pa slīpu plakni. Augstums mērīts līdz lodītes masas centram. Plaknes galā lodīte horizontāli ietriecas ballistiskajā svārstā (masa $m_r$), kas iekārts uz četriem vienāda garuma $l$ diegiem, un paliek svārsta uztvērējā. Četru diegu iekare neļauj svārstam griezties, tāpēc tas pārvietojas paralēli sev. Svārsts pabīda rādītāju pa lineālu, un no tā nolasa svārsta maksimālo horizontālo nobīdi $s$. Katrā no pieciem augstumiem ($H = 10, 20, \ldots, 50$~cm) mērījums atkārtots piecas reizes.
+
+\begin{table}[H]
+\centering
+\caption{Izmantotie mērinstrumenti}
+\begin{tabular}{llll}
+\toprule
+Nosaukums & Tips & Mērapjoms & Mazākās iedaļas vērtība \\
+\midrule
+Lineāls & -- & 100 cm & 0,1 cm \\
+Ballistiskā svārsta lineāls & CCCP & 15 cm & 0,1 cm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Iekārtas parametri (no protokola)}
+\begin{tabular}{lcc}
+\toprule
+Lielums & Apzīmējums & Vērtība \\
+\midrule
+Lodītes masa & $m_l$ & $(13,8 \pm 0,1)$ g \\
+Svārsta masa & $m_r$ & $(136,1 \pm 0,1)$ g$^{*}$ \\
+Diegu garums & $l$ & $(77,0 \pm 0,1)$ cm \\
+Brīvās krišanas paātrinājums & $g$ & 9,81 m/s$^2$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3em}
+{\footnotesize $^{*}$ Protokolā masas kļūda nav norādīta; pieņemta tādu pašu svaru iedaļas vērtība 0,1 g.}
+\end{table}
+
+Lodītes masa 13,8~g atbilst tērauda lodītei ar diametru aptuveni 15~mm. Slīpās plaknes forma un leņķis protokolā nav fiksēti, tāpēc tie aprēķinos nav izmantoti. Teorētiskais ātrums atkarīgs tikai no augstuma $H$.
+
+% ---------------------------------------------------------------- 3
+\section{Eksperimentālie dati}
+
+Mērījumi pārrakstīti no rokrakstā aizpildītā protokola bez izmaiņām. Tie glabājas mapē \texttt{data/}:
+\begin{itemize}
+  \item \texttt{eksperimentalie\_dati.csv} -- augstumi \(H\) un nobīdes \(s_1 \ldots s_5\);
+  \item \texttt{iekartas\_parametri.csv} -- iekārtas parametri un mērinstrumentu kļūdas.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Svārsta maksimālā horizontālā nobīde $s$ (cm); augstuma un nobīdes mērījuma kļūda $\pm 0,1$ cm}
+\label{tab:dati}
+\begin{tabular}{c|ccccc|c}
+\toprule
+$H$, cm & $s_1$ & $s_2$ & $s_3$ & $s_4$ & $s_5$ & $\bar s$ \\
+\midrule
+\ievietot{generated/datu_tabula.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------- 4
+\section{Teorētiskās sakarības}
+
+\subsection{Sadursme un svārsta pacelšanās}
+
+Lodīte paliek svārsta uztvērējā, tātad sadursme ir pilnīgi neelastīga. Kinētiskā enerģija sadursmē nesaglabājas, bet impulss saglabājas:
+\begin{equation}
+m_l v_l = (m_l + m_r)\,v \quad\Rightarrow\quad v_l = \left(1 + \frac{m_r}{m_l}\right) v ,
+\label{eq:impulss}
+\end{equation}
+kur $v_l$ ir lodītes ātrums pirms sadursmes, bet $v$ -- svārsta un lodītes kopīgais ātrums tūlīt pēc sadursmes. Pēc sadursmes kinētiskā enerģija pārvēršas potenciālajā enerģijā, un svārsts paceļas augstumā $h$:
+\begin{equation}
+\frac{(m_l + m_r)\,v^2}{2} = (m_l + m_r)\,g\,h \quad\Rightarrow\quad v = \sqrt{2gh}.
+\label{eq:energija}
+\end{equation}
+Svārsta masas centrs pārvietojas pa riņķa līniju ar rādiusu $l$, tāpēc pacelšanās augstumu var izteikt ar horizontālo nobīdi $s$:
+\begin{equation}
+s^2 = l^2 - (l-h)^2 \quad\Rightarrow\quad h = l - \sqrt{l^2 - s^2}.
+\label{eq:geometrija}
+\end{equation}
+Apvienojot \eqref{eq:impulss}--\eqref{eq:geometrija}, iegūst precīzo formulu un tās mazo leņķu tuvinājumu ($h \approx s^2/2l$), ko izmanto laboratorijas protokolā:
+\begin{equation}
+v_l = \left(1 + \frac{m_r}{m_l}\right)\sqrt{2g\left(l - \sqrt{l^2 - s^2}\right)} \;\approx\; \left(1 + \frac{m_r}{m_l}\right) s\,\sqrt{\frac{g}{l}} .
+\label{eq:vl}
+\end{equation}
+
+Neelastīgajā sadursmē saglabājas tikai daļa lodītes kinētiskās enerģijas:
+\begin{equation}
+\frac{E_{\text{pēc}}}{E_{\text{pirms}}} = \frac{(m_l+m_r)v^2/2}{m_l v_l^2/2} = \frac{m_l}{m_l + m_r} .
+\label{eq:zudumi}
+\end{equation}
+Šajā eksperimentā tie ir tikai \EnSadursme~\%, bet \EnZudSadursme~\% pārvēršas siltumā un deformācijā. Tāpēc lodītes ātrumu nevar noteikt tikai ar enerģijas nezūdamību, bet jāizmanto impulsa nezūdamības likums.
+
+\subsection{Teorētiskais lodītes ātrums}
+
+Ja lodīte noripo no augstuma $H$ bez enerģijas zudumiem, potenciālā enerģija pārvēršas translācijas un rotācijas kinētiskajā enerģijā:
+\begin{equation}
+m g H = \frac{m v^2}{2} + \frac{I\omega^2}{2} = \frac{m v^2}{2}\,(1 + \beta) \quad\Rightarrow\quad v = \sqrt{\frac{2gH}{1+\beta}}, \qquad \beta = \frac{I\omega^2}{m v^2} .
+\label{eq:teorija}
+\end{equation}
+Viendabīgai lodei $I = \tfrac{2}{5} m r^2$. Ja tā ripo pa plakni bez slīdēšanas ($\omega = v/r$), $\beta = 2/5$. Ja tā slīdētu bez rotācijas, $\beta = 0$. Tas dod abus protokolā lietotos teorētiskos ātrumus:
+\begin{equation}
+v_{v+r} = \sqrt{\frac{10}{7}\,g H}, \qquad v_v = \sqrt{2 g H} .
+\label{eq:teorija2}
+\end{equation}
+Ja lodīte ripo nevis pa plakni, bet pa rievu vai divām sliedēm, tās kontakta punkti atrodas attālumā $\rho < r$ no rotācijas ass, tātad $\omega = v/\rho$ un
+\begin{equation}
+\beta = \frac{2}{5}\left(\frac{r}{\rho}\right)^2 > \frac{2}{5} .
+\label{eq:sliedes}
+\end{equation}
+
+% ---------------------------------------------------------------- 5
+\section{Aprēķinu metodika}
+
+\textbf{Nobīdes vidējā vērtība un kļūda.} Katram augstumam aprēķina vidējo nobīdi un tās kopējo kļūdu (ticamības līmenis 95~\%) \cite{gum}:
+\begin{equation}
+\bar s = \frac{1}{n}\sum_{i=1}^{n} s_i, \quad
+S_{\bar s} = \sqrt{\frac{\sum (s_i - \bar s)^2}{n(n-1)}}, \quad
+\Delta s_{\text{gad}} = t_{0,95;\,n-1}\,S_{\bar s}, \quad
+\Delta s = \sqrt{\Delta s_{\text{gad}}^2 + \Delta s_{\text{instr}}^2},
+\label{eq:statistika}
+\end{equation}
+kur $n = 5$, Stjūdenta koeficients $t_{0,95;4} = \StudentT$ un $\Delta s_{\text{instr}} = 0,1$~cm.
+
+\textbf{Lodītes ātruma kļūda.} No \eqref{eq:vl} (tuvinājumā) relatīvā kļūda ir
+\begin{equation}
+\frac{\Delta v_l}{v_l} = \sqrt{\left(\frac{\Delta s}{s}\right)^2 + \left(\frac{\Delta l}{2l}\right)^2 + \left(\frac{\Delta K}{K}\right)^2},
+\label{eq:kluda}
+\end{equation}
+kur
+\[
+K = 1 + \frac{m_r}{m_l}, \qquad
+\Delta K = \frac{m_r}{m_l}\sqrt{\left(\frac{\Delta m_r}{m_r}\right)^2 + \left(\frac{\Delta m_l}{m_l}\right)^2} .
+\]
+Teorētiskā ātruma kļūdu nosaka tikai augstuma kļūda: $\Delta v / v = \Delta H / 2H$.
+
+\textbf{Monte Karlo pārbaude.} Kļūdu pārneses formula \eqref{eq:kluda} ir lineārs tuvinājums. To pārbauda, katram augstumam ģenerējot 200\,000 nejaušu ievades datu kopu ($s$, $m_l$, $m_r$, $l$ -- normāli sadalīti ar standartnovirzi, kas vienāda ar kļūdu) un aprēķinot $v_l$ ar precīzo formulu. Iegūtās izkliedes standartnovirzi salīdzina ar $\Delta v_l$ \cite{gum101}.
+
+\textbf{Modeļa pielāgošana.} Visus enerģijas zudumus apvieno efektīvajā koeficientā $\beta$ modelī \eqref{eq:teorija}. Ar svērto mazāko kvadrātu metodi (\texttt{scipy.optimize.curve\_fit}, svari $1/\Delta v_l^2$) atrod $\beta$ un tā kļūdu. Atbilstību vērtē ar
+\begin{equation}
+\chi^2 = \sum_{i=1}^{5} \left(\frac{v_{l,i} - v(H_i;\beta)}{\Delta v_{l,i}}\right)^2 ,
+\label{eq:chi2}
+\end{equation}
+kam pie labas atbilstības jābūt tuvu brīvības pakāpju skaitam ($5 - 1 = 4$). Papildus veic lineāro regresiju $v_l^2 = aH + b$. Teorija paredz $b = 0$ un $a = 2g/(1+\beta)$.
+
+\textbf{Svārsta kustības simulācija.} Svārsta kustības vienādojumu bez mazo leņķu tuvinājuma
+\begin{equation}
+\ddot\theta = -\frac{g}{l}\sin\theta, \qquad \theta(0) = 0, \quad \dot\theta(0) = \frac{v}{l},
+\label{eq:ode}
+\end{equation}
+risina skaitliski ar Runges--Kutas metodi DOP853 (\texttt{scipy.integrate.solve\_ivp}, relatīvā precizitāte $10^{-10}$) \cite{hairer,scipy}. Horizontālā nobīde ir $x = l\sin\theta$. Simulācijas pareizību pārbauda ar mehāniskās enerģijas saglabāšanos un salīdzinājumu ar analītisko maksimālo nobīdi.
+
+% ---------------------------------------------------------------- 6
+\section{Python programmas apraksts}
+
+Programma ir sadalīta loģiskos moduļos mapē \texttt{src/}. Galvenais projekta fails ir Jupyter piezīmju grāmatiņa \texttt{code/ballistiskais\_svarsts.ipynb}, kurā visi aprēķini veikti soli pa solim ar paskaidrojumiem. To pašu analīzi var palaist ar vienu komandu \texttt{python src/palaist\_analizi.py}. Dati tiek nolasīti no CSV failiem, nevis ierakstīti kodā.
+
+\begin{table}[H]
+\centering
+\caption{Programmas moduļi}
+\begin{tabular}{>{\ttfamily}l p{10.5cm}}
+\toprule
+\normalfont Modulis & Saturs \\
+\midrule
+fizika.py & fizikālās sakarības \eqref{eq:impulss}--\eqref{eq:teorija}: $h(s)$, $v(s)$, $v_l(s)$, teorētiskais ātrums, apgrieztais uzdevums $s(v_l)$ \\
+apstrade.py & datu nolasīšana, statistiskā apstrāde \eqref{eq:statistika}, kļūdu pārnese \eqref{eq:kluda}, Monte Karlo metode, $\beta$ pielāgošana, lineārā regresija \\
+simulacija.py & svārsta kustības vienādojuma \eqref{eq:ode} risināšana, enerģijas pārbaude, nobīdes prognoze \\
+grafiki.py & visi 10 grafiki (ar asu nosaukumiem, mērvienībām un leģendām) \\
+animacija.py & eksperimenta animācija (GIF) un tās atslēgas kadri \\
+palaist\_analizi.py & visas analīzes palaišana, rezultātu un LaTeX tabulu saglabāšana \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Izmantotās bibliotēkas: NumPy (masīvu aprēķini) \cite{numpy}, SciPy (Stjūdenta sadalījums, \texttt{curve\_fit}, \texttt{linregress}, \texttt{solve\_ivp}) \cite{scipy}, Matplotlib (grafiki un animācija) \cite{matplotlib}, pandas (tabulas un CSV faili), Pillow (GIF saglabāšana). Visas funkcijas strādā ar NumPy masīviem, tāpēc vienu un to pašu funkciju var izmantot gan pieciem mērījumiem, gan 200\,000 Monte Karlo paraugiem. Piemēram, lodītes ātruma funkcija:
+
+\begin{Verbatim}[fontsize=\small,frame=single,framesep=2mm]
+def lodes_atrums(s, m_l, m_r, l, g=G, precizi=True):
+    if precizi:
+        v = atrums_pec_sadursmes(s, l, g)            # v = sqrt(2 g h)
+    else:
+        v = atrums_pec_sadursmes_mazi_lenki(s, l, g) # v = s sqrt(g / l)
+    return masu_koeficients(m_l, m_r) * v            # v_l = (1 + m_r/m_l) v
+\end{Verbatim}
+
+Visi ziņojumā izmantotie skaitļi un tabulas tiek ģenerēti automātiski (\texttt{report/generated/}), tāpēc tie vienmēr sakrīt ar programmas rezultātiem.
+
+% ---------------------------------------------------------------- 7
+\section{Rezultāti un to vizualizācija}
+
+\subsection{Nobīdes un lodītes ātrums}
+
+Atkārtoto nobīžu mērījumu izkliede nepārsniedz 0,3~cm (\ref{fig:nobides}.~attēls). Nobīdes kopējā kļūda ir 0,14--0,21~cm. Svārsts paceļas tikai par $h = \hMin$--$\hMax$~mm, tāpēc šo augstumu tieši izmērīt nebūtu iespējams -- tieši tāpēc mēra horizontālo nobīdi.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{01_nobides_merijumi.png}
+\caption{Izmērītās svārsta nobīdes: pelēkie punkti -- atsevišķi mērījumi, melnie kvadrāti -- vidējā vērtība ar kopējo kļūdu (95~\%).}
+\label{fig:nobides}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Lodītes ātrums pirms sadursmes un tā salīdzinājums ar teoriju}
+\label{tab:rezultati}
+\small
+\begin{tabular}{c c c c c c c}
+\toprule
+$H$, cm & $\bar s \pm \Delta s$, cm & $v_l \pm \Delta v_l$, m/s & $v_{v+r} \pm \Delta v$, m/s & $v_v$, m/s & $v_l / v_{v+r}$, \% & $\beta_{\text{ef}}$ \\
+\midrule
+\ievietot{generated/rezultatu_tabula.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+Lodītes ātrums pirms sadursmes pieaug no \VlMin~m/s līdz \VlMax~m/s (\ref{tab:rezultati}.~tabula, \ref{fig:atrums}.~attēls), un tā relatīvā kļūda ir \RelMin--\RelMax~\%. Protokola aprēķina piemērs ($H = 10$~cm, $s = 2,66$~cm, mazo leņķu formula) programmā dod $v_l = \ProtokolaPiemers$~m/s, kas sakrīt ar protokolā aprēķināto vērtību 1,03132~m/s.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{02_atrums_no_augstuma.png}
+\caption{Lodītes eksperimentālais un teorētiskais ātrums pirms sadursmes atkarībā no augstuma $H$ (laboratorijas darba 2.~uzdevums).}
+\label{fig:atrums}
+\end{figure}
+
+\subsection{Salīdzinājums ar teoriju}
+
+Visos augstumos eksperimentālais ātrums ir \textbf{mazāks} par teorētisko ātrumu ripošanai bez slīdēšanas: tas sastāda \AttMin--\AttMax~\% no $v_{v+r}$. Starpība ir vairākas reizes lielāka par mērījumu kļūdu, tātad tā ir sistemātiska, nevis gadījuma rakstura. Slīdēšanas modelis $v_v = \sqrt{2gH}$ dod vēl lielākus ātrumus, tātad tas šo eksperimentu neapraksta.
+
+Enerģijas nezūdamības likums paredz, ka $v_l^2$ ir proporcionāls $H$. Lineārā regresija (\ref{fig:linearizacija}.~attēls) dod $v_l^2 = (\LinA \pm \LinAKluda)\,H + (\LinB \pm \LinBKluda)$ ar $R^2 = \LinRkv$. Brīvais loceklis $b$ atšķiras no nulles mazāk nekā par divām savām kļūdām, tātad atkarība kļūdu robežās ir proporcionāla. Taču slīpums ir ievērojami mazāks par teorētisko $2g/1,4 = 14,0$~m/s$^2$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{03_atruma_kvadrats.png}
+\caption{Linearizācija: lodītes ātruma kvadrāts atkarībā no augstuma un lineārā regresija ($H$ metros).}
+\label{fig:linearizacija}
+\end{figure}
+
+\ref{fig:energija}.~attēlā parādīts, kāda daļa teorētiski paredzētās kinētiskās enerģijas $\tfrac{7}{10}\,m_l v_{v+r}^2$ sasniedz sadursmes vietu: \EnMin--\EnMax~\%. Tātad ceļā no starta līdz sadursmei tiek „pazaudēti” 18--34~\% enerģijas.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{04_energijas_attieciba.png}
+\caption{Lodītes kinētiskās enerģijas attiecība pret teorētisko (ideāla ripošana).}
+\label{fig:energija}
+\end{figure}
+
+\subsection{Efektīvais koeficients $\beta$}
+
+Pielāgojot modeli \eqref{eq:teorija} visiem mērījumiem, iegūst
+\[
+\beta_{\text{ef}} = \BetaFit \pm \BetaFitKluda, \qquad \chi^2 = \ChiKv \;(\text{brīvības pakāpes: } \BrivPak,\; p = \PVertiba).
+\]
+$\chi^2$ vērtība ir tuvu brīvības pakāpju skaitam, tātad viens nemainīgs $\beta$ apraksta visus piecus mērījumus kļūdu robežās (\ref{fig:atrums}.~un \ref{fig:simulacija2}.~attēls). Ar šo $\beta$ sadursmes vietu sasniedz $(1+0,4)/(1+\beta) \approx \EnModelis$~\% no ideālās ripošanas kinētiskās enerģijas. No regresijas slīpuma iegūtais $\beta = \LinBeta \pm \LinBetaKluda$ kļūdu robežās tam atbilst.
+
+% ---------------------------------------------------------------- 8
+\section{Animācija}
+
+Programma izveido animāciju \texttt{results/animations/ballistiskais\_svarsts.gif}, kurā attēlots viss eksperiments augstumam $H = 50$~cm (\ref{fig:animacija}.~attēls). Kreisajā pusē redzama iekārtas shēma: lodīte noripo pa slīpo plakni (plaknes forma un lodītes izmērs nav mērogā), ietriecas svārstā, un svārsts kopā ar lodīti novirzās. Labajā pusē parādīts palielināts svārsts un lineāls, kurā nobīde attēlota mērogā. Zaļais rādītājs apstājas pie svārsta maksimālās nobīdes, kas iegūta, simulējot svārsta kustību \eqref{eq:ode} ar ātrumu no izmērītās nobīdes ($v = \VpecMax$~m/s). Zilā un oranžā līnija rāda, kur rādītājs apstātos, ja lodīte ripotu bez zudumiem ($s = \SRipoMax$~cm) vai slīdētu bez rotācijas ($s = \SSlidMax$~cm). Tā animācija uzskatāmi parāda galveno rezultātu: izmērītā nobīde (\SMeritsMax~cm) ir ievērojami mazāka par teorētisko.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.9\textwidth]{kadrs_1_ripo.png}
+\caption{lodīte ripo pa slīpo plakni}
+\end{subfigure}
+
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.9\textwidth]{kadrs_3_maksimala_nobide.png}
+\caption{svārsts sasniedzis maksimālo nobīdi}
+\end{subfigure}
+\caption{Animācijas ekrānšāviņi ($H = 50$~cm).}
+\label{fig:animacija}
+\end{figure}
+
+% ---------------------------------------------------------------- 9
+\section{Rezultātu analīze}
+
+\subsection{Kas liek ticēt, ka rezultāts ir korekts}
+
+\begin{itemize}
+  \item Programma precīzi reproducē protokola aprēķina piemēru (\ProtokolaPiemers~m/s).
+  \item Kļūdu pārneses formulas rezultāts sakrīt ar Monte Karlo izkliedi; lielākā starpība ir \MKStarpiba~\% (\ref{fig:mk}.~attēls). Tātad lineārais kļūdu pārneses tuvinājums šeit ir pareizs.
+  \item Svārsta simulācijā mehāniskā enerģija piecu periodu laikā saglabājas ar relatīvo precizitāti $\SimEnergija$, un simulētā maksimālā nobīde sakrīt ar analītisko ($\SimVsAnalit$).
+  \item Mazo leņķu formula \eqref{eq:vl} izmērīto nobīžu apgabalā rada ne vairāk kā \MazoLenkuMax~\% kļūdu (\ref{fig:mazilenki}.~attēls). Tas ir daudz mazāk par mērījumu kļūdu, tātad protokolā to izmantot drīkst. Salīdzināma ar mērījuma kļūdu tā kļūtu tikai pie nobīdes ap 35~cm.
+  \item Ātrums pieaug proporcionāli $\sqrt H$, kā paredz teorija (lineārā regresija ar $R^2 = \LinRkv$).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{06_monte_karlo.png}
+\caption{Monte Karlo pārbaude ($H = 30$~cm)}
+\label{fig:mk}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{07_mazo_lenku_tuvinajums.png}
+\caption{mazo leņķu tuvinājuma kļūda}
+\label{fig:mazilenki}
+\end{subfigure}
+\caption{Aprēķinu pārbaude.}
+\end{figure}
+
+\subsection{Kļūdu avoti}
+
+\ref{fig:budzets}.~attēlā redzams, ka gandrīz visu lodītes ātruma kļūdu nosaka nobīdes $s$ mērījums (2,7--5,6~\%). Masu kļūdas ieguldījums ir \RelMasas~\%, bet diegu garuma -- tikai \RelGarums~\%. Nobīdi nolasa ar aci uz lineāla ar 1~mm iedaļām, un tā ir tikai 2,6--5,7~cm, tāpēc 1~mm nolasīšanas kļūda ir relatīvi liela. Precizitāti visvairāk uzlabotu precīzāks nobīdes nolasījums (piem., ar video) vai lielāks atkārtojumu skaits.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{05_kludu_budzets.png}
+\caption{Kļūdu avotu ieguldījums lodītes ātruma relatīvajā kļūdā.}
+\label{fig:budzets}
+\end{figure}
+
+\subsection{Kāpēc eksperimentālais ātrums ir mazāks par teorētisko}
+
+Starpība starp eksperimentu un teoriju ir sistemātiska. Tā nozīmē, ka lodīte sadursmes vietu sasniedz ar mazāku translācijas kinētisko enerģiju, nekā paredz ideāla ripošana ($\beta_{\text{ef}} \approx 1$, nevis 0,4). Iespējamie iemesli:
+\begin{enumerate}
+  \item \textbf{Ripošana pa rievu vai sliedēm.} Ja lodīte ripo pa divām sliedēm, rotācijas enerģijas daļa ir lielāka \eqref{eq:sliedes}. Lai iegūtu $\beta = \BetaFit$, jābūt $\rho \approx \RhoAttieciba\,r$, t.~i., 15~mm lodītei kontakta punktiem jāatrodas aptuveni 11~mm attālumā vienam no otra. Tas ir reāli iespējams, taču plaknes forma protokolā nav fiksēta, tāpēc šo hipotēzi nevar pārbaudīt.
+  \item \textbf{Berze un slīdēšana}, īpaši pārejā no slīpās plaknes uz horizontālo daļu, kur lodīte trieciena brīdī var zaudēt daļu enerģijas.
+  \item \textbf{Rādītāja berze.} Svārsts pabīda rādītāju pa lineālu. Pēc sadursmes svārstam ir tikai \EnSadursme~\% no lodītes enerģijas (piem., $H = 50$~cm gadījumā $\approx 3$~mJ), tāpēc pat neliels berzes spēks ievērojami samazina nobīdi.
+  \item \textbf{Gaisa pretestība} pie ātruma $\approx 2$~m/s ir maza (novērtējums $< 1$~\%), tāpēc tā starpību nevar izskaidrot.
+  \item \textbf{Augstuma atskaites punkts.} Ja $H$ būtu mērīts no citas vietas, nekā lodītes masas centrs sadursmes brīdī, rastos nobīde. Regresija norāda uz iespējamu nobīdi $H_0 \approx \LinHnulle$~cm, taču tā nav statistiski nozīmīga.
+\end{enumerate}
+Šie efekti visi samazina ātrumu, un no esošajiem datiem tos nevar atdalīt vienu no otra. Tāpēc efektīvais $\beta$ ir lietderīgs empīrisks raksturlielums šai konkrētajai iekārtai.
+
+\subsection{Simulācija un parametru ietekme}
+
+\ref{fig:simulacija1}.~attēlā parādīta simulētā svārsta kustība pēc sadursmes augstumam $H = 50$~cm. Ideālas ripošanas gadījumā svārsts novirzītos par \SRipoMax~cm, slīdēšanas gadījumā -- par \SSlidMax~cm, bet izmērītā nobīde ir \SMeritsMax~cm. Visā augstumu diapazonā ideālā ripošana paredz par \SRelMin--\SRelMax~\% lielākas nobīdes, nekā izmērīts (\ref{fig:simulacija2}.~attēls). Ar pielāgoto $\beta$ simulētās nobīdes sakrīt ar mērījumiem kļūdu robežās.
+
+\begin{figure}[htbp]
+\centering
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{08_simulacija_laika.png}
+\caption{svārsta nobīde laikā ($H = 50$~cm)}
+\label{fig:simulacija1}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{09_nobide_no_augstuma.png}
+\caption{izmērītā un simulētā nobīde}
+\label{fig:simulacija2}
+\end{subfigure}
+\caption{Svārsta kustības simulācijas rezultāti.}
+\end{figure}
+
+\ref{fig:parametri}.~attēlā pētīta svārsta masas ietekme. Jo smagāks svārsts, jo mazāka nobīde un jo lielāka relatīvā nolasīšanas kļūda (300~g svārstam tā pārsniegtu 4~\%). Vieglākam svārstam nobīde būtu lielāka un mērījums precīzāks, taču pie lieliem augstumiem pieaugtu novirzes leņķis un rādītāja berzes ietekme. Laboratorijas svārsts ($m_r/m_l \approx 10$) ir saprātīgs kompromiss.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{10_parametru_ietekme.png}
+\caption{Svārsta masas ietekme: a) nobīde atkarībā no augstuma, b) relatīvā nolasīšanas kļūda ($H = 30$~cm). Aprēķināts ar pielāgoto $\beta$.}
+\label{fig:parametri}
+\end{figure}
+
+\subsection{Programmas ierobežojumi}
+
+\begin{itemize}
+  \item Svārsts modelēts kā masa, kas pārvietojas pa riņķa līniju (četru diegu iekare). Diegu stiepšanās, gaisa pretestība un rādītāja berze modelī nav iekļauta.
+  \item Sadursme pieņemta pilnīgi neelastīga un momentāna. Lodītes kustība pa slīpo plakni animācijā ir shematiska, jo plaknes forma nav zināma.
+  \item Efektīvais $\beta$ apvieno visus zudumus vienā skaitlī, un programma nevar atdalīt rotācijas enerģiju no berzes zudumiem. Tam būtu nepieciešami papildu mērījumi, piem., lodītes ātrums ar fotovārtiem.
+  \item Rezultāti balstās uz pieciem augstumiem ar pieciem atkārtojumiem katrā. Svārsta masas kļūda protokolā nav norādīta un pieņemta 0,1~g.
+\end{itemize}
+
+% ---------------------------------------------------------------- 10
+\section{Secinājumi}
+
+\textbf{Par rezultātiem}
+\begin{enumerate}
+  \item Ar ballistisko svārstu noteiktais lodītes ātrums pirms sadursmes pieaug no \VlMin~m/s ($H = 10$~cm) līdz \VlMax~m/s ($H = 50$~cm). Relatīvā kļūda ir \RelMin--\RelMax~\%, un to gandrīz pilnībā nosaka nobīdes nolasīšana.
+  \item Eksperimentālais ātrums ir \AttMin--\AttMax~\% no teorētiskā ātruma ripošanai bez slīdēšanas $\sqrt{10gH/7}$ un ievērojami mazāks par slīdēšanas modeli $\sqrt{2gH}$. Starpība ir sistemātiska: sadursmes vietu sasniedz tikai \EnMin--\EnMax~\% no teorētiskās kinētiskās enerģijas.
+  \item Ātruma kvadrāts kļūdu robežās ir proporcionāls augstumam, kā paredz enerģijas nezūdamības likums. Visus mērījumus apraksta modelis ar efektīvo koeficientu $\beta = \BetaFit \pm \BetaFitKluda$ ($\chi^2 = \ChiKv$, 4 brīvības pakāpes). Visticamākie zudumu cēloņi ir ripošana pa rievu vai sliedēm, berze un rādītāja pretestība.
+  \item Neelastīgajā sadursmē saglabājas tikai \EnSadursme~\% lodītes kinētiskās enerģijas. Tāpēc lodītes ātrumu var noteikt tikai ar impulsa nezūdamības likumu.
+\end{enumerate}
+
+\textbf{Par skaitlisko aprēķinu pielietojumu}
+\begin{enumerate}
+  \item Python ļāva vienādi un reproducējami apstrādāt visus mērījumus. Ar kļūdu budžetu tika noskaidrots, kurš mērījums nosaka precizitāti.
+  \item Kļūdu pārneses formula pārbaudīta ar Monte Karlo metodi, un mazo leņķu tuvinājums pārbaudīts ar precīzo formulu un skaitlisku simulāciju. Abos gadījumos novirzes ir niecīgas, tātad protokola metodika ir pareiza.
+  \item Modeļa pielāgošana ar mazāko kvadrātu metodi un $\chi^2$ kritēriju ļāva kvantitatīvi raksturot sistemātisko novirzi, ko ar atsevišķiem aprēķiniem ar roku nevarētu tik droši pamatot. Simulācija un animācija uzskatāmi parāda atšķirību starp ideālo un reālo eksperimentu.
+\end{enumerate}
+
+% ---------------------------------------------------------------- Atsauces
+\begin{thebibliography}{9}
+\bibitem{lab} RTU Fizikas institūts. Laboratorijas darbs Nr.~1.6.1 „Lodītes kustības ātruma noteikšana ar ballistisko svārstu”. Darba apraksts, RTU e-studiju vide.
+\bibitem{vadlinijas} BM0175 -- Kursa darba vadlīnijas. Rīgas Tehniskā universitāte, 2026.
+\bibitem{numpy} C.~R. Harris et al. Array programming with NumPy. \emph{Nature}, 585:357--362, 2020.
+\bibitem{scipy} P.~Virtanen et al. SciPy 1.0: fundamental algorithms for scientific computing in Python. \emph{Nature Methods}, 17:261--272, 2020.
+\bibitem{matplotlib} J.~D. Hunter. Matplotlib: A 2D graphics environment. \emph{Computing in Science \& Engineering}, 9(3):90--95, 2007.
+\bibitem{hairer} E.~Hairer, S.~P. Nørsett, G.~Wanner. \emph{Solving Ordinary Differential Equations I: Nonstiff Problems}. 2nd ed. Springer, 1993.
+\bibitem{gum} JCGM 100:2008. Evaluation of measurement data -- Guide to the expression of uncertainty in measurement (GUM).
+\bibitem{gum101} JCGM 101:2008. Evaluation of measurement data -- Supplement 1 to the GUM: Propagation of distributions using a Monte Carlo method.
+\end{thebibliography}
+
+\end{document}

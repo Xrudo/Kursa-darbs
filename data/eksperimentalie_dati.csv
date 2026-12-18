@@ -1,0 +1,11 @@
+# Laboratorijas darbs 1.6.1 "Lodītes kustības ātruma noteikšana ar ballistisko svārstu", protokols Nr. 5
+# Darba izpildītāji: Rūdolfs Berķis, Martins Čižiks
+# Mērījumi pārrakstīti no rokrakstā aizpildītā protokola bez izmaiņām.
+# H  - augstums, no kura ripo lodīte (mērot līdz lodītes masas centram), cm; mērījuma kļūda ±0.1 cm
+# s1...s5 - svārsta maksimālā horizontālā nobīde piecos atkārtotos mērījumos, cm; mērījuma kļūda ±0.1 cm
+nr,H_cm,s1_cm,s2_cm,s3_cm,s4_cm,s5_cm
+1,10,2.8,2.6,2.7,2.6,2.6
+2,20,3.9,4.0,4.0,3.9,3.8
+3,30,4.5,4.8,4.8,4.5,4.6
+4,40,5.1,5.1,5.0,5.0,5.2
+5,50,5.5,5.5,5.6,5.5,5.7

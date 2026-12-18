@@ -1,0 +1,9 @@
+# Iekārtas parametri un mērinstrumentu kļūdas (laboratorijas darbs 1.6.1, protokols Nr. 5)
+# vertiba un kluda dotas norādītajās mērvienībās; tukša kluda nozīmē, ka lielums tiek uzskatīts par precīzu
+simbols,nosaukums,vertiba,kluda,mervieniba,piezime
+m_l,lodītes masa,13.8,0.1,g,no protokola
+m_r,svārsta masa,136.1,0.1,g,"kļūda protokolā nav norādīta; pieņemta tādu pašu svaru iedaļas vērtība 0,1 g"
+l,svārsta diegu garums,77.0,0.1,cm,no protokola
+dH,augstuma H instrumenta kļūda,0.1,,cm,lineāls (mērapjoms 100 cm)
+ds,nobīdes s instrumenta kļūda,0.1,,cm,"ballistiskā svārsta lineāla iedaļas vērtība (mērapjoms 15 cm)"
+g,brīvās krišanas paātrinājums,9.81,,m/s2,tāda pati vērtība kā protokola aprēķinos

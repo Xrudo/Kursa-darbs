@@ -1,0 +1,25 @@
+# Python virtuālā vide un kešatmiņa
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Personīgi faili, kas nav publicējami (lejupielādes, protokolu fotogrāfijas ar studenta apliecības numuru)
+downloads/
+*.jfif
+*.webp
+
+# Pasniedzēja izsniegtās vadlīnijas – nav projekta daļa
+BM0175-*.pdf
+
+# LaTeX starpfaili
+report/*.aux
+report/*.log
+report/*.out
+report/*.toc
+report/*.lof
+report/*.lot
+report/*.xdv
+report/*.synctex.gz
+report/*.fls
+report/*.fdb_latexmk

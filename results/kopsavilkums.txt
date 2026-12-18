@@ -1,0 +1,20 @@
+BALLISTISKĀ SVĀRSTA DATU ANALĪZES KOPSAVILKUMS
+==============================================
+ H, cm  s_vid, cm  Δs, cm  h, mm  v pēc sadursmes, m/s  v_l, m/s  Δv_l, m/s  v_l MK σ, m/s  v ripo, m/s  v slīd, m/s  v_l / v ripo  E_l / E ripo   β_ef
+  10.0       2.66  0.1494 0.4596                0.0950    1.0315     0.0584         0.0583       1.1838       1.4007        0.8713        0.7592 0.8441
+  20.0       3.92  0.1442 0.9985                0.1400    1.5203     0.0568         0.0568       1.6742       1.9809        0.9081        0.8247 0.6977
+  30.0       4.64  0.2132 1.3993                0.1657    1.7998     0.0836         0.0835       2.0504       2.4261        0.8778        0.7705 0.8170
+  40.0       5.08  0.1442 1.6776                0.1814    1.9707     0.0574         0.0574       2.3676       2.8014        0.8323        0.6928 1.0209
+  50.0       5.56  0.1494 2.0100                0.1986    2.1571     0.0597         0.0597       2.6471       3.1321        0.8149        0.6640 1.1083
+
+Stjūdenta koeficients (95 %, n = 5): 2.776
+Pielāgotais efektīvais beta: 0.957 ± 0.062 (chi^2 = 6.44, brīvības pakāpes 4)
+Lineārā regresija v^2 = a H + b: a = 8.750 ± 0.662 m/s^2, b = 0.405 ± 0.220 m^2/s^2, R^2 = 0.9831
+Lodītes enerģijas daļa, kas saglabājas pēc sadursmes: 9.2 %
+Mazo leņķu formulas lielākā relatīvā kļūda mērījumos: 0.0653 %
+
+PĀRBAUDES
+Protokola piemērs (s = 2,66 cm, mazo leņķu formula): v_l = 1.03132 m/s (protokolā 1,03132 m/s)
+Simulācijas mehāniskās enerģijas relatīvā novirze 5 periodos: 4.6e-10
+Simulētās un analītiskās nobīdes lielākā relatīvā starpība: 7.8e-11
+Monte Karlo izkliedes un kļūdu pārneses lielākā relatīvā starpība: 0.09 %
